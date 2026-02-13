@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Your State's Weather Personality - INFO 474 HWK5</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/p5.min.js"></script>
+    <style>
+      body {
+        margin: 0;
+        padding: 20px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        background-color: #fafafa;
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+      main {
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <main></main>
+    <script>
+      let weatherData = [];
+      let selectedState = null;
+      let hoveredState = null;
+
+      const personalityColors = {
+        "☀️ The Sunshine State": "#FF6B35",
+        "🥶 The Frozen One": "#004E89",
+        "😌 The Goldilocks": "#52B788",
+        "🎭 The Drama Queen": "#D62828",
+        "☔ The Rainy Day Friend": "#219EBC",
+        "⛄ The Snow Lover": "#8ECAE6",
+        "❄️ The Ice Box": "#023047",
+        "🔥 The Scorcher": "#FB8500",
+        "😐 The Moderate One": "#95A5A6",
+        "🎢 The Roller Coaster": "#9b59b6",
+      };
+
+      function preload() {
+        weatherData = loadJSON("weather_data.json");
+      }
+
+      function setup() {
+        createCanvas(1080, 1080);
+        textAlign(CENTER, CENTER);
+      }
+
+      function draw() {
+        background(250, 250, 250);
+        drawTitle();
+        drawStateGrid();
+        if (selectedState) drawDetailPanel();
+      }
+
+      function drawTitle() {
+        textSize(32);
+        textStyle(BOLD);
+        fill(26, 26, 26);
+        text("YOUR STATE'S WEATHER PERSONALITY", width / 2, 60);
+        textSize(14);
+        textStyle(ITALIC);
+        fill(102, 102, 102);
+        text(
+          selectedState
+            ? "Click anywhere to close"
+            : "Click on any state to explore",
+          width / 2,
+          95,
+        );
+      }
+
+      function drawStateGrid() {
+        const rows = 5,
+          cols = 6,
+          cardSize = 150,
+          padding = 20;
+        const startX = (width - (cols * (cardSize + padding) - padding)) / 2;
+        const startY = 140;
+
+        for (let i = 0; i < min(30, weatherData.length); i++) {
+          const row = floor(i / cols),
+            col = i % cols;
+          const x = startX + col * (cardSize + padding);
+          const y = startY + row * (cardSize + padding);
+          drawStateCard(weatherData[i], x, y, cardSize, i);
+        }
+      }
+
+      function drawStateCard(state, x, y, size, index) {
+        const colorHex = personalityColors[state.personality] || "#ECF0F1";
+        const isHovered = hoveredState === index;
+        const isSelected = selectedState && selectedState.state === state.state;
+
+        push();
+        strokeWeight(isSelected ? 4 : isHovered ? 3 : 2.5);
+        stroke(44, 62, 80);
+        const c = color(colorHex);
+        c.setAlpha(64);
+        fill(c);
+        rect(x, y, size, size, 15);
+
+        fill(colorHex);
+        stroke(44, 62, 80);
+        strokeWeight(2);
+        circle(x + size / 2, y + size * 0.4, size * 0.35);
+
+        fill(255);
+        noStroke();
+        textSize(24);
+        textStyle(BOLD);
+        text(state.state, x + size / 2, y + size * 0.4);
+
+        textSize(28);
+        text(state.personality.substring(0, 2), x + size / 2, y + size * 0.65);
+
+        textSize(13);
+        textStyle(BOLD);
+        fill(44, 62, 80);
+        text(state.avgTemp + "°F", x + size / 2, y + size * 0.85);
+        pop();
+      }
+
+      function drawDetailPanel() {
+        push();
+        fill(0, 0, 0, 150);
+        rect(0, 0, width, height);
+
+        const panelWidth = 600,
+          panelHeight = 500;
+        const panelX = (width - panelWidth) / 2,
+          panelY = (height - panelHeight) / 2;
+
+        fill(255);
+        stroke(44, 62, 80);
+        strokeWeight(3);
+        rect(panelX, panelY, panelWidth, panelHeight, 20);
+
+        const colorHex =
+          personalityColors[selectedState.personality] || "#ECF0F1";
+        fill(colorHex);
+        noStroke();
+        rect(panelX, panelY, panelWidth, 100, 20, 20, 0, 0);
+
+        fill(255);
+        stroke(44, 62, 80);
+        strokeWeight(3);
+        circle(panelX + 70, panelY + 50, 80);
+
+        fill(colorHex);
+        noStroke();
+        textSize(32);
+        textStyle(BOLD);
+        text(selectedState.state, panelX + 70, panelY + 50);
+
+        fill(255);
+        textSize(28);
+        textStyle(BOLD);
+        textAlign(LEFT, CENTER);
+        text(selectedState.personality, panelX + 130, panelY + 50);
+
+        textAlign(LEFT, TOP);
+        textStyle(NORMAL);
+        let yPos = panelY + 130;
+
+        drawStat(
+          panelX + 50,
+          yPos,
+          "Average Temperature",
+          selectedState.avgTemp + "°F",
+          "#FF6B35",
+        );
+        yPos += 70;
+        drawStat(
+          panelX + 50,
+          yPos,
+          "Temperature Range",
+          selectedState.tempRange + "°F",
+          "#D62828",
+        );
+        yPos += 70;
+        drawStat(
+          panelX + 50,
+          yPos,
+          "Total Snowfall",
+          selectedState.totalSnow > 0
+            ? selectedState.totalSnow + " inches"
+            : "None ☀️",
+          selectedState.totalSnow > 0 ? "#8ECAE6" : "#52B788",
+        );
+        yPos += 70;
+        drawStat(
+          panelX + 50,
+          yPos,
+          "Hot Days (>90°F) / Cold Days (<32°F)",
+          selectedState.hotDays + " / " + selectedState.coldDays,
+          "#219EBC",
+        );
+
+        pop();
+        textAlign(CENTER, CENTER);
+      }
+
+      function drawStat(x, y, label, value, colorHex) {
+        push();
+        fill(102, 102, 102);
+        textSize(14);
+        textStyle(NORMAL);
+        text(label, x, y);
+        fill(colorHex);
+        textSize(24);
+        textStyle(BOLD);
+        text(value, x, y + 25);
+        pop();
+      }
+
+      function mouseMoved() {
+        const rows = 5,
+          cols = 6,
+          cardSize = 150,
+          padding = 20;
+        const startX = (width - (cols * (cardSize + padding) - padding)) / 2;
+        const startY = 140;
+
+        hoveredState = null;
+
+        if (!selectedState) {
+          for (let i = 0; i < min(30, weatherData.length); i++) {
+            const row = floor(i / cols),
+              col = i % cols;
+            const x = startX + col * (cardSize + padding);
+            const y = startY + row * (cardSize + padding);
+
+            if (
+              mouseX >= x &&
+              mouseX <= x + cardSize &&
+              mouseY >= y &&
+              mouseY <= y + cardSize
+            ) {
+              hoveredState = i;
+              cursor(HAND);
+              return;
+            }
+          }
+        }
+        cursor(ARROW);
+      }
+
+      function mouseClicked() {
+        if (selectedState) {
+          selectedState = null;
+          return;
+        }
+
+        const rows = 5,
+          cols = 6,
+          cardSize = 150,
+          padding = 20;
+        const startX = (width - (cols * (cardSize + padding) - padding)) / 2;
+        const startY = 140;
+
+        for (let i = 0; i < min(30, weatherData.length); i++) {
+          const row = floor(i / cols),
+            col = i % cols;
+          const x = startX + col * (cardSize + padding);
+          const y = startY + row * (cardSize + padding);
+
+          if (
+            mouseX >= x &&
+            mouseX <= x + cardSize &&
+            mouseY >= y &&
+            mouseY <= y + cardSize
+          ) {
+            selectedState = weatherData[i];
+            return;
+          }
+        }
+      }
+    </script>
+  </body>
+</html>
